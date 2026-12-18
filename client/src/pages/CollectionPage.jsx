@@ -24,8 +24,8 @@ export default function CollectionPage() {
   const visible = needle ? sorted.filter((it) => JSON.stringify(it.data).toLowerCase().includes(needle)) : sorted;
 
   // the order is saved as the whole collection's id list; moving within a group keeps the other groups where they are
-  const saveOrder = async (groupValue, groupIds) => {
-    const inGroup = (it) => !c.groupBy || (it.data[c.groupBy] ?? null) === groupValue;
+  const saveOrder = async (groupValue, groupIds, inGroupOf) => {
+    const inGroup = inGroupOf ?? ((it) => !c.groupBy || (it.data[c.groupBy] ?? null) === groupValue);
     let gi = 0;
     const ids = list.map((it) => (inGroup(it) ? groupIds[gi++] : it.id));
     const byId = Object.fromEntries(list.map((it) => [it.id, it]));
@@ -69,7 +69,11 @@ export default function CollectionPage() {
         return <Group key={String(g.value)} label={g.label} groupValue={g.value} rows={rows} c={c} collection={collection} refs={refs}
           sortable={orderable && !needle} onOrder={(ids) => saveOrder(g.value, ids)} onToggle={toggle} onRemove={remove} />;
       })}
-      {orphans.length > 0 && <Group label="Needs a group" rows={orphans} c={c} collection={collection} refs={refs} onToggle={toggle} onRemove={remove} />}
+      {/* items with no group: allowed when the group field is optional (e.g. sponsors shown with no heading), else a problem to fix */}
+      {orphans.length > 0 && (c.fields[c.groupBy].required
+        ? <Group label="Needs a group" rows={orphans} c={c} collection={collection} refs={refs} onToggle={toggle} onRemove={remove} />
+        : <Group label={c.fields[c.groupBy].emptyLabel ?? 'None'} rows={orphans} c={c} collection={collection} refs={refs}
+            sortable={orderable && !needle} onOrder={(ids) => saveOrder(null, ids, (it) => !known.has(it.data[c.groupBy] ?? null))} onToggle={toggle} onRemove={remove} />)}
     </>
   );
 }

@@ -29,7 +29,7 @@ export default function Field({ name, field: f, value, error, onChange, refs, sc
       const list = refs?.[f.collection]?.items ?? [];
       input = (
         <select id={id} value={v} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Choose…</option>
+          <option value="">{f.required ? 'Choose…' : f.emptyLabel ?? '—'}</option>
           {list.map((it) => <option key={it.id} value={it.id}>{itemTitle(schema[f.collection], it.data)}{it.hidden ? ' (hidden)' : ''}</option>)}
         </select>
       );
