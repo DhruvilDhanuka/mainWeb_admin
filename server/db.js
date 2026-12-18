@@ -49,6 +49,7 @@ if (!db.prepare("SELECT 1 FROM items WHERE collection = 'sponsorTiers' LIMIT 1")
   const defaults = [
     ['title', { name: 'Title Sponsor', size: 'title' }],
     ['cotitle', { name: 'Co-Title Sponsors', size: 'cotitle' }],
+    ['noheading', { name: 'No heading', size: 'partner', heading: 'hide' }],   // logos with no title, straight after the co-titles
     ['partner', { name: 'Partners', size: 'partner' }],
     ['media', { name: 'Media Partners', size: 'partner' }],
   ];

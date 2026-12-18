@@ -70,7 +70,43 @@ const MIGRATIONS = {
       items.remove('schedule', s.id);
     }
   },
+
+  // v3: a "No heading" sponsor tier (heading hidden, small cards) right after the co-title tier, for sponsors shown with no
+  // title above them. Sponsors that had no tier move into it, so they show there instead of at the very end.
+  3(log) {
+    const tiers = items.list('sponsorTiers');
+    let tier = tiers.find((t) => t.id === 'noheading' || norm(t.data.name) === 'no heading');
+    if (!tier) {
+      db.prepare("INSERT INTO items (id, collection, data, position, hidden, updated_by) VALUES ('noheading', 'sponsorTiers', ?, ?, 0, 'migration')")
+        .run(JSON.stringify({ name: 'No heading', size: 'partner', heading: 'hide' }), Math.max(0, ...tiers.map((t) => t.position)) + 1);
+      tier = items.get('sponsorTiers', 'noheading');
+      // place it straight after the (last) co-title tier, or first if there is none
+      const ids = tiers.map((t) => t.id);
+      const co = [...tiers].reverse().find((t) => t.id === 'cotitle' || t.data.size === 'cotitle');
+      ids.splice(co ? ids.indexOf(co.id) + 1 : 0, 0, tier.id);
+      items.reorder('sponsorTiers', ids);
+      log(`added the "No heading" sponsor tier${co ? ` after "${co.data.name}"` : ''}`);
+    }
+    tierlessToNoHeading(tier.id, log);
+  },
+
+  // v4: a sponsor's tier is required again (an empty tier looked like the "No heading" tier but showed at the very end);
+  // sponsors saved with no tier in the meantime move into "No heading"
+  4(log) {
+    const tier = items.list('sponsorTiers').find((t) => t.id === 'noheading' || norm(t.data.name) === 'no heading');
+    if (tier) tierlessToNoHeading(tier.id, log);
+  },
 };
+
+function tierlessToNoHeading(tierId, log) {
+  const known = new Set(items.list('sponsorTiers').map((t) => t.id));
+  const upd = db.prepare("UPDATE items SET data = ? WHERE collection = 'sponsors' AND id = ?");
+  for (const s of items.list('sponsors')) {
+    if (s.data.tier && known.has(s.data.tier)) continue;
+    upd.run(JSON.stringify({ ...s.data, tier: tierId }), s.id);
+    log(`sponsor "${s.data.name}" had no tier: moved to "No heading"`);
+  }
+}
 
 export function migrate() {
   const pending = Object.keys(MIGRATIONS).map(Number).filter((v) => v > getVersion()).sort((a, b) => a - b);

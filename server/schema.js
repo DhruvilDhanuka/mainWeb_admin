@@ -8,6 +8,7 @@
 //   select (one of `options`), list (a list of short texts), ref (the id of an item in another collection)
 // Field options: required, help, default, unique (no two items may share the value, ignoring case and spaces),
 //   showIf: { field: value | [values] } (only shown/kept when another field matches)
+//   emptyLabel (optional select/ref): what an empty choice means, e.g. "No heading"; also the admin list's group for such items
 // Collection options:
 //   titleField   the field shown as the item's name in lists
 //   groupBy      list items in groups by this field (ordering is per group, e.g. sponsors per tier)
@@ -31,7 +32,7 @@ const ALL_BUT = (...not) => EVENT_CATEGORIES.map((c) => c.value).filter((c) => !
 export const COLLECTIONS = {
   sponsorTiers: {
     label: 'Sponsor tiers', singular: 'Tier', titleField: 'name',
-    help: 'The sponsor sections on the Sponsors page, in order. Drag to reorder sections.',
+    help: 'The sponsor sections on the Sponsors page, in order. Drag to reorder sections. A tier can hide its heading, so its logos simply follow the section above (like the main block on the current moodi.org).',
     fields: {
       name: { type: 'text', label: 'Tier name', required: true, unique: true },
       size: {
@@ -42,17 +43,21 @@ export const COLLECTIONS = {
           { value: 'partner', label: 'Small (Partner)' },
         ],
       },
+      heading: {
+        type: 'select', label: 'Heading', required: true, default: 'show', help: 'Hide it for a group of logos with no title above them.',
+        options: [{ value: 'show', label: 'Show the tier name as a heading' }, { value: 'hide', label: 'No heading (logos only)' }],
+      },
     },
   },
 
   sponsors: {
     label: 'Sponsors', singular: 'Sponsor', titleField: 'name', groupBy: 'tier', imageField: 'logo', importKey: ['name'],
-    help: 'Drag to set the order within each tier. Manage or add tiers under Sponsor tiers.',
+    help: 'Drag to set the order within each tier. Manage or add tiers under Sponsor tiers. Use the "No heading" tier for logos with no title above them.',
     fields: {
       name: { type: 'text', label: 'Brand name', required: true },
       logo: { type: 'image', label: 'Logo', required: true, help: 'PNG, WebP or SVG with a transparent or white background works best.' },
-      tier: { type: 'ref', label: 'Tier', required: true, collection: 'sponsorTiers' },
-      role: { type: 'text', label: 'Role', help: 'Shown under the name, e.g. "Official Beverage Partner".' },
+      tier: { type: 'ref', label: 'Tier', required: true, collection: 'sponsorTiers', help: 'Pick "No heading" for logos shown with no title, right after the co-titles.' },
+      role: { type: 'text', label: 'Role', help: 'Shown under the name, e.g. "Official Beverage Partner". Optional.' },
       url: { type: 'url', label: 'Website' },
     },
   },
